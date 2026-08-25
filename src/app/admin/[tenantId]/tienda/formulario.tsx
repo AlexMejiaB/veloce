@@ -6,7 +6,7 @@ import {
   sincronizarDesdeTienda,
   type EstadoAccion,
 } from "@/lib/acciones/configuracion";
-import { Campo, Guardar, Aviso } from "@/components/panel/campos";
+import { Campo, Guardar, Aviso, Negocio } from "@/components/panel/campos";
 
 type Tipo = "NINGUNA" | "SHOPIFY" | "WOOCOMMERCE" | "TIENDANUBE";
 
@@ -28,10 +28,12 @@ const AYUDA: Record<Tipo, { dominio: string; token: string; secreto?: string }> 
 };
 
 export function FormularioTienda({
+  tenantId,
   tipoActual,
   dominioActual,
   tieneCredenciales,
 }: {
+  tenantId: string;
   tipoActual: Tipo;
   dominioActual: string | null;
   tieneCredenciales: boolean;
@@ -42,6 +44,7 @@ export function FormularioTienda({
 
   return (
     <form action={accion} className="max-w-2xl space-y-5 border border-borde bg-papel p-6">
+      <Negocio tenantId={tenantId} />
       <div>
         <label
           htmlFor="tiendaTipo"
@@ -105,10 +108,11 @@ export function FormularioTienda({
   );
 }
 
-export function BotonSincronizar() {
+export function BotonSincronizar({ tenantId }: { tenantId: string }) {
   const [estado, accion] = useActionState(sincronizarDesdeTienda, {} as EstadoAccion);
   return (
     <form action={accion} className="mt-6 space-y-4">
+      <Negocio tenantId={tenantId} />
       <Aviso estado={estado} />
       <Guardar>Sincronizar catálogo ahora</Guardar>
     </form>

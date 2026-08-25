@@ -2,21 +2,26 @@ import { describe, it, expect } from "vitest";
 import { puede } from "@/lib/permisos";
 
 describe("permisos por rol", () => {
-  it("el dueño puede configurar y autorizar dinero", () => {
-    expect(puede("DUENO", "configurar")).toBe(true);
+  it("el dueño ajusta presets y autoriza dinero, pero no configura", () => {
+    expect(puede("DUENO", "ajustes")).toBe(true);
     expect(puede("DUENO", "equipo")).toBe(true);
     expect(puede("DUENO", "aprobar_bloqueo")).toBe(true);
+    // Veloce es servicio gestionado: catálogo, prompt y credenciales son
+    // competencia del operador, no del cliente.
+    expect(puede("DUENO", "configurar")).toBe(false);
   });
 
-  it("el agente atiende pero no configura ni autoriza dinero", () => {
+  it("el agente atiende pero no ajusta ni autoriza dinero", () => {
     expect(puede("AGENTE", "panel")).toBe(true);
     expect(puede("AGENTE", "aprobar_revision")).toBe(true);
     expect(puede("AGENTE", "aprobar_bloqueo")).toBe(false);
+    expect(puede("AGENTE", "ajustes")).toBe(false);
     expect(puede("AGENTE", "configurar")).toBe(false);
     expect(puede("AGENTE", "equipo")).toBe(false);
   });
 
-  it("sólo soporte entra a la consola multi-tenant", () => {
+  it("sólo soporte configura y entra a la consola multi-tenant", () => {
+    expect(puede("SOPORTE_VELOCE", "configurar")).toBe(true);
     expect(puede("SOPORTE_VELOCE", "admin")).toBe(true);
     expect(puede("DUENO", "admin")).toBe(false);
     expect(puede("AGENTE", "admin")).toBe(false);

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { exigirPermiso } from "@/lib/permisos";
 import { eliminarProducto } from "@/lib/acciones/configuracion";
-import { FormularioProducto, FormularioImportar } from "@/app/panel/catalogo/formularios";
+import { FormularioProducto, FormularioImportar } from "@/app/admin/[tenantId]/catalogo/formularios";
 
 export const metadata: Metadata = {
   title: "Catálogo",
@@ -13,11 +13,12 @@ export const dynamic = "force-dynamic";
 
 const pesos = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
-export default async function Catalogo() {
-  const sesion = await exigirPermiso("configurar");
+export default async function Catalogo({ params }: PageProps<"/admin/[tenantId]/catalogo">) {
+  await exigirPermiso("admin");
+  const { tenantId } = await params;
 
   const productos = await db.producto.findMany({
-    where: { tenantId: sesion.tenantId, activo: true },
+    where: { tenantId, activo: true },
     orderBy: { nombre: "asc" },
     select: {
       id: true,
@@ -39,8 +40,8 @@ export default async function Catalogo() {
       </p>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
-        <FormularioProducto />
-        <FormularioImportar />
+        <FormularioProducto tenantId={tenantId} />
+        <FormularioImportar tenantId={tenantId} />
       </div>
 
       <h2 className="titular mt-12 text-xl">
@@ -82,6 +83,7 @@ export default async function Catalogo() {
                   <td className="py-3 pr-4 text-xs text-apagado">{p.fuente}</td>
                   <td className="py-3 text-right">
                     <form action={eliminarProducto}>
+                      <input type="hidden" name="tenantId" value={tenantId} />
                       <input type="hidden" name="id" value={p.id} />
                       <button
                         type="submit"

@@ -7,15 +7,16 @@ import {
   guardarEjemplo,
   type EstadoLinea,
 } from "@/lib/acciones/lineas";
-import { Campo, Area, Guardar, Aviso } from "@/components/panel/campos";
+import { Campo, Area, Guardar, Aviso, Negocio } from "@/components/panel/campos";
 
 type OpcionLinea = { id: string; nombre: string };
 
-export function FormularioLinea() {
+export function FormularioLinea({ tenantId }: { tenantId: string }) {
   const [estado, accion] = useActionState(guardarLinea, {} as EstadoLinea);
 
   return (
     <form action={accion} className="space-y-4 border border-borde bg-papel p-6">
+      <Negocio tenantId={tenantId} />
       <h2 className="titular text-lg">Nueva línea o marca</h2>
       <p className="text-xs text-apagado">
         Si el nombre ya existe, se actualiza en lugar de duplicarse.
@@ -39,13 +40,14 @@ export function FormularioLinea() {
   );
 }
 
-export function FormularioAsignar({ lineas }: { lineas: OpcionLinea[] }) {
+export function FormularioAsignar({ tenantId, lineas }: { tenantId: string; lineas: OpcionLinea[] }) {
   const [estado, accion] = useActionState(asignarProductos, {} as EstadoLinea);
 
   if (lineas.length === 0) return null;
 
   return (
     <form action={accion} className="space-y-4 border border-borde bg-papel p-6">
+      <Negocio tenantId={tenantId} />
       <h2 className="titular text-lg">Asignar productos</h2>
       <p className="text-xs text-apagado">
         El agente elige el contexto según la línea del producto por el que preguntan.
@@ -80,11 +82,12 @@ export function FormularioAsignar({ lineas }: { lineas: OpcionLinea[] }) {
   );
 }
 
-export function FormularioEjemplo({ lineas }: { lineas: OpcionLinea[] }) {
+export function FormularioEjemplo({ tenantId, lineas }: { tenantId: string; lineas: OpcionLinea[] }) {
   const [estado, accion] = useActionState(guardarEjemplo, {} as EstadoLinea);
 
   return (
     <form action={accion} className="space-y-4 border border-borde bg-papel p-6">
+      <Negocio tenantId={tenantId} />
       <h2 className="titular text-lg">Ejemplo de respuesta</h2>
       <p className="text-xs text-apagado">
         Mostrarle una respuesta buena enseña el estilo mejor que describirlo con adjetivos.

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { exigirPermiso } from "@/lib/permisos";
-import { FormularioTienda, BotonSincronizar } from "@/app/panel/tienda/formulario";
+import { FormularioTienda, BotonSincronizar } from "@/app/admin/[tenantId]/tienda/formulario";
 
 export const metadata: Metadata = {
   title: "Tienda",
@@ -10,11 +10,12 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function Tienda() {
-  const sesion = await exigirPermiso("configurar");
+export default async function Tienda({ params }: PageProps<"/admin/[tenantId]/tienda">) {
+  await exigirPermiso("admin");
+  const { tenantId } = await params;
 
   const t = await db.tenant.findUniqueOrThrow({
-    where: { id: sesion.tenantId },
+    where: { id: tenantId },
     select: {
       tiendaTipo: true,
       tiendaDominio: true,
@@ -34,6 +35,7 @@ export default async function Tienda() {
 
       <div className="mt-8">
         <FormularioTienda
+          tenantId={tenantId}
           tipoActual={t.tiendaTipo}
           dominioActual={t.tiendaDominio}
           tieneCredenciales={Boolean(t.tiendaTokenCifrado)}
@@ -47,7 +49,7 @@ export default async function Tienda() {
             Trae el catálogo a tu base. El agente lee de la base, no de la tienda en cada
             mensaje, para que una caída de la plataforma no lo deje mudo.
           </p>
-          <BotonSincronizar />
+          <BotonSincronizar tenantId={tenantId} />
         </section>
       )}
     </>

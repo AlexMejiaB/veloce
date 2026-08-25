@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { exigirPermisoEnAccion } from "@/lib/permisos";
+import { exigirOperador } from "@/lib/acciones/operador";
 
 export type EstadoLinea = { ok?: string; error?: string };
 
@@ -30,7 +30,7 @@ export async function guardarLinea(
   _previo: EstadoLinea,
   datos: FormData,
 ): Promise<EstadoLinea> {
-  const sesion = await exigirPermisoEnAccion("configurar");
+  const { sesion, tenantId } = await exigirOperador(datos);
   const r = esquemaLinea.safeParse(Object.fromEntries(datos));
   if (!r.success) return { error: r.error.issues[0]?.message ?? "Datos inválidos" };
 
@@ -40,15 +40,15 @@ export async function guardarLinea(
   // Sólo puede haber una línea por defecto: la anterior se desmarca.
   if (r.data.porDefecto) {
     await db.lineaProducto.updateMany({
-      where: { tenantId: sesion.tenantId, porDefecto: true },
+      where: { tenantId, porDefecto: true },
       data: { porDefecto: false },
     });
   }
 
   await db.lineaProducto.upsert({
-    where: { tenantId_slug: { tenantId: sesion.tenantId, slug } },
+    where: { tenantId_slug: { tenantId, slug } },
     create: {
-      tenantId: sesion.tenantId,
+      tenantId,
       nombre: r.data.nombre,
       slug,
       contexto: r.data.contexto,
@@ -64,22 +64,22 @@ export async function guardarLinea(
 
   await db.eventoAuditoria.create({
     data: {
-      tenantId: sesion.tenantId,
+      tenantId,
       actor: sesion.nombre,
       accion: "linea_guardada",
       detalle: { slug },
     },
   });
-  revalidatePath("/panel/lineas");
+  revalidatePath(`/admin/${tenantId}/lineas`);
   return { ok: `Línea "${r.data.nombre}" guardada.` };
 }
 
 export async function eliminarLinea(datos: FormData) {
-  const sesion = await exigirPermisoEnAccion("configurar");
+  const { tenantId } = await exigirOperador(datos);
   const id = String(datos.get("id") ?? "");
   // Los productos quedan sin línea (onDelete: SetNull), no se borran.
-  await db.lineaProducto.deleteMany({ where: { id, tenantId: sesion.tenantId } });
-  revalidatePath("/panel/lineas");
+  await db.lineaProducto.deleteMany({ where: { id, tenantId } });
+  revalidatePath(`/admin/${tenantId}/lineas`);
 }
 
 /** Asigna productos a una línea, por SKU separados por coma o salto de línea. */
@@ -87,7 +87,7 @@ export async function asignarProductos(
   _previo: EstadoLinea,
   datos: FormData,
 ): Promise<EstadoLinea> {
-  const sesion = await exigirPermisoEnAccion("configurar");
+  const { tenantId } = await exigirOperador(datos);
   const lineaId = String(datos.get("lineaId") ?? "");
   const skus = String(datos.get("skus") ?? "")
     .split(/[\s,;]+/)
@@ -98,18 +98,18 @@ export async function asignarProductos(
   if (skus.length === 0) return { error: "Escribe al menos un SKU." };
 
   const linea = await db.lineaProducto.findFirst({
-    where: { id: lineaId, tenantId: sesion.tenantId },
+    where: { id: lineaId, tenantId },
     select: { id: true, nombre: true },
   });
   if (!linea) return { error: "Esa línea no existe." };
 
   const r = await db.producto.updateMany({
-    where: { tenantId: sesion.tenantId, sku: { in: skus } },
+    where: { tenantId, sku: { in: skus } },
     data: { lineaId: linea.id },
   });
 
-  revalidatePath("/panel/lineas");
-  revalidatePath("/panel/catalogo");
+  revalidatePath(`/admin/${tenantId}/lineas`);
+  revalidatePath(`/admin/${tenantId}/catalogo`);
 
   if (r.count === 0) return { error: "Ningún SKU coincidió con tu catálogo." };
   const faltantes = skus.length - r.count;
@@ -132,25 +132,25 @@ export async function guardarEjemplo(
   _previo: EstadoLinea,
   datos: FormData,
 ): Promise<EstadoLinea> {
-  const sesion = await exigirPermisoEnAccion("configurar");
+  const { tenantId } = await exigirOperador(datos);
   const r = esquemaEjemplo.safeParse(Object.fromEntries(datos));
   if (!r.success) return { error: r.error.issues[0]?.message ?? "Datos inválidos" };
 
   await db.ejemploRespuesta.create({
     data: {
-      tenantId: sesion.tenantId,
+      tenantId,
       pregunta: r.data.pregunta,
       respuesta: r.data.respuesta,
       lineaId: r.data.lineaId || null,
     },
   });
-  revalidatePath("/panel/lineas");
+  revalidatePath(`/admin/${tenantId}/lineas`);
   return { ok: "Ejemplo agregado." };
 }
 
 export async function eliminarEjemplo(datos: FormData) {
-  const sesion = await exigirPermisoEnAccion("configurar");
+  const { tenantId } = await exigirOperador(datos);
   const id = String(datos.get("id") ?? "");
-  await db.ejemploRespuesta.deleteMany({ where: { id, tenantId: sesion.tenantId } });
-  revalidatePath("/panel/lineas");
+  await db.ejemploRespuesta.deleteMany({ where: { id, tenantId } });
+  revalidatePath(`/admin/${tenantId}/lineas`);
 }

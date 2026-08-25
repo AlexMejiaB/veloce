@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { exigirPermiso } from "@/lib/permisos";
-import { FormularioConfiguracion } from "@/app/panel/configuracion/formulario";
+import { FormularioConfiguracion } from "@/app/admin/[tenantId]/configuracion/formulario";
 
 export const metadata: Metadata = {
   title: "Configuración",
@@ -10,11 +10,14 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function Configuracion() {
-  const sesion = await exigirPermiso("configurar");
+export default async function Configuracion({
+  params,
+}: PageProps<"/admin/[tenantId]/configuracion">) {
+  await exigirPermiso("admin");
+  const { tenantId } = await params;
 
   const config = await db.tenant.findUniqueOrThrow({
-    where: { id: sesion.tenantId },
+    where: { id: tenantId },
     select: {
       tonoMarca: true,
       mensajeBienvenida: true,
@@ -38,7 +41,7 @@ export default async function Configuracion() {
         Esto es lo único que el agente puede afirmar. Lo que no esté aquí, no lo sabe: lo
         dirá y pasará el caso a una persona.
       </p>
-      <FormularioConfiguracion config={config} />
+      <FormularioConfiguracion tenantId={tenantId} config={config} />
     </>
   );
 }

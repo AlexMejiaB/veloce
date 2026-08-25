@@ -4,28 +4,24 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { leerSesion } from "@/lib/sesion";
-import { exigirPermisoEnAccion } from "@/lib/permisos";
+import { exigirOperador } from "@/lib/acciones/operador";
 
 /**
- * Acciones del panel.
+ * Acciones de configuración, ejecutadas desde la consola de operación.
  *
- * Regla de aislamiento: el tenantId sale SIEMPRE de la sesión, nunca del
- * formulario. Si viniera del cliente, cualquiera podría editar el catálogo de
- * otra tienda cambiando un campo oculto.
+ * Veloce se opera como servicio gestionado, así que estas acciones actúan sobre
+ * un negocio que **no** es el de la sesión y el `tenantId` llega en el
+ * formulario. Eso invierte la regla de aislamiento anterior: antes el tenantId
+ * salía siempre de la sesión y eso bastaba.
+ *
+ * Lo único que sostiene el aislamiento ahora es `exigirOperador`. Si una acción
+ * de este archivo olvida llamarlo, un campo oculto basta para editar el
+ * catálogo de cualquier tienda.
  */
 async function exigirSesion() {
   const sesion = await leerSesion();
   if (!sesion) throw new Error("No autenticado");
   return sesion;
-}
-
-/**
- * Toda escritura de configuración exige el permiso, no sólo estar autenticado.
- * Proteger la página y dejar la acción abierta es la forma más común de que un
- * control de acceso no sirva de nada.
- */
-async function exigirConfigurar() {
-  return exigirPermisoEnAccion("configurar");
 }
 
 async function auditar(tenantId: string, actor: string, accion: string, detalle?: unknown) {
@@ -66,7 +62,7 @@ export async function guardarConfiguracion(
   _previo: EstadoAccion,
   datos: FormData,
 ): Promise<EstadoAccion> {
-  const sesion = await exigirConfigurar();
+  const { sesion, tenantId } = await exigirOperador(datos);
   const r = esquemaConfig.safeParse(Object.fromEntries(datos));
   if (!r.success) return { error: r.error.issues[0]?.message ?? "Datos inválidos" };
 
@@ -74,7 +70,7 @@ export async function guardarConfiguracion(
     r.data;
 
   await db.tenant.update({
-    where: { id: sesion.tenantId },
+    where: { id: tenantId },
     data: {
       ...resto,
       // Cadena vacía significa "usar el valor global", no "cero".
@@ -85,8 +81,8 @@ export async function guardarConfiguracion(
         limiteMensajesMes === "" || limiteMensajesMes === undefined ? null : limiteMensajesMes,
     },
   });
-  await auditar(sesion.tenantId, sesion.nombre, "configuracion_actualizada");
-  revalidatePath("/panel/configuracion");
+  await auditar(tenantId, sesion.nombre, "configuracion_actualizada");
+  revalidatePath(`/admin/${tenantId}/configuracion`);
   return { ok: "Configuración guardada." };
 }
 
@@ -104,7 +100,7 @@ export async function guardarProducto(
   _previo: EstadoAccion,
   datos: FormData,
 ): Promise<EstadoAccion> {
-  const sesion = await exigirConfigurar();
+  const { sesion, tenantId } = await exigirOperador(datos);
   const r = esquemaProducto.safeParse(Object.fromEntries(datos));
   if (!r.success) return { error: r.error.issues[0]?.message ?? "Datos inválidos" };
 
@@ -113,22 +109,22 @@ export async function guardarProducto(
   const precioCentavos = Math.round(precio * 100);
 
   await db.producto.upsert({
-    where: { tenantId_sku: { tenantId: sesion.tenantId, sku } },
-    create: { tenantId: sesion.tenantId, sku, nombre, descripcion, precioCentavos, stock },
+    where: { tenantId_sku: { tenantId, sku } },
+    create: { tenantId, sku, nombre, descripcion, precioCentavos, stock },
     update: { nombre, descripcion, precioCentavos, stock, activo: true },
   });
-  await auditar(sesion.tenantId, sesion.nombre, "producto_guardado", { sku });
-  revalidatePath("/panel/catalogo");
+  await auditar(tenantId, sesion.nombre, "producto_guardado", { sku });
+  revalidatePath(`/admin/${tenantId}/catalogo`);
   return { ok: `Producto ${sku} guardado.` };
 }
 
 export async function eliminarProducto(datos: FormData) {
-  const sesion = await exigirConfigurar();
+  const { sesion, tenantId } = await exigirOperador(datos);
   const id = String(datos.get("id") ?? "");
   // El where incluye tenantId: sin él, un id ajeno borraría producto de otra tienda.
-  await db.producto.deleteMany({ where: { id, tenantId: sesion.tenantId } });
-  await auditar(sesion.tenantId, sesion.nombre, "producto_eliminado", { id });
-  revalidatePath("/panel/catalogo");
+  await db.producto.deleteMany({ where: { id, tenantId } });
+  await auditar(tenantId, sesion.nombre, "producto_eliminado", { id });
+  revalidatePath(`/admin/${tenantId}/catalogo`);
 }
 
 /**
@@ -140,7 +136,7 @@ export async function importarCatalogo(
   _previo: EstadoAccion,
   datos: FormData,
 ): Promise<EstadoAccion> {
-  const sesion = await exigirConfigurar();
+  const { sesion, tenantId } = await exigirOperador(datos);
   const csv = String(datos.get("csv") ?? "").trim();
   if (!csv) return { error: "Pega el contenido del CSV." };
 
@@ -175,9 +171,9 @@ export async function importarCatalogo(
     }
 
     await db.producto.upsert({
-      where: { tenantId_sku: { tenantId: sesion.tenantId, sku } },
+      where: { tenantId_sku: { tenantId, sku } },
       create: {
-        tenantId: sesion.tenantId,
+        tenantId,
         sku,
         nombre,
         descripcion: idx.descripcion >= 0 ? celdas[idx.descripcion] : undefined,
@@ -196,11 +192,11 @@ export async function importarCatalogo(
     importados++;
   }
 
-  await auditar(sesion.tenantId, sesion.nombre, "catalogo_importado", {
+  await auditar(tenantId, sesion.nombre, "catalogo_importado", {
     importados,
     fallidas: errores.length,
   });
-  revalidatePath("/panel/catalogo");
+  revalidatePath(`/admin/${tenantId}/catalogo`);
 
   if (importados === 0) return { error: "Ninguna fila era válida. Revisa el formato." };
   return {
@@ -221,27 +217,29 @@ export async function guardarFaq(
   _previo: EstadoAccion,
   datos: FormData,
 ): Promise<EstadoAccion> {
-  const sesion = await exigirConfigurar();
+  const { sesion, tenantId } = await exigirOperador(datos);
   const r = esquemaFaq.safeParse(Object.fromEntries(datos));
   if (!r.success) return { error: r.error.issues[0]?.message ?? "Datos inválidos" };
 
-  await db.faq.create({ data: { ...r.data, tenantId: sesion.tenantId } });
-  await auditar(sesion.tenantId, sesion.nombre, "faq_creada");
-  revalidatePath("/panel/faqs");
+  await db.faq.create({ data: { ...r.data, tenantId } });
+  await auditar(tenantId, sesion.nombre, "faq_creada");
+  revalidatePath(`/admin/${tenantId}/faqs`);
   return { ok: "Pregunta agregada." };
 }
 
 export async function eliminarFaq(datos: FormData) {
-  const sesion = await exigirConfigurar();
+  const { sesion, tenantId } = await exigirOperador(datos);
   const id = String(datos.get("id") ?? "");
-  await db.faq.deleteMany({ where: { id, tenantId: sesion.tenantId } });
-  await auditar(sesion.tenantId, sesion.nombre, "faq_eliminada", { id });
-  revalidatePath("/panel/faqs");
+  await db.faq.deleteMany({ where: { id, tenantId } });
+  await auditar(tenantId, sesion.nombre, "faq_eliminada", { id });
+  revalidatePath(`/admin/${tenantId}/faqs`);
 }
 
 // ------------------------------------------------------------ Escalamientos
 
 export async function marcarEscalamientoAtendido(datos: FormData) {
+  // Ésta la ejecuta el cliente desde su panel, no el operador: el tenantId sale
+  // de la sesión y nunca del formulario.
   const sesion = await exigirSesion();
   const id = String(datos.get("id") ?? "");
   await db.escalamiento.updateMany({
@@ -272,7 +270,7 @@ export async function guardarTienda(
   _previo: EstadoAccion,
   datos: FormData,
 ): Promise<EstadoAccion> {
-  const sesion = await exigirConfigurar();
+  const { sesion, tenantId } = await exigirOperador(datos);
   const r = esquemaTienda.safeParse(Object.fromEntries(datos));
   if (!r.success) return { error: r.error.issues[0]?.message ?? "Datos inválidos" };
 
@@ -288,7 +286,7 @@ export async function guardarTienda(
   const { cifrar } = await import("@/lib/cifrado");
 
   await db.tenant.update({
-    where: { id: sesion.tenantId },
+    where: { id: tenantId },
     data: {
       tiendaTipo,
       tiendaDominio: tiendaDominio || null,
@@ -301,21 +299,22 @@ export async function guardarTienda(
     },
   });
 
-  await auditar(sesion.tenantId, sesion.nombre, "tienda_configurada", { tiendaTipo });
-  revalidatePath("/panel/tienda");
+  await auditar(tenantId, sesion.nombre, "tienda_configurada", { tiendaTipo });
+  revalidatePath(`/admin/${tenantId}/tienda`);
   return { ok: "Conexión guardada." };
 }
 
 export async function sincronizarDesdeTienda(
   _previo: EstadoAccion,
-  _datos: FormData,
+  datos: FormData,
 ): Promise<EstadoAccion> {
-  const sesion = await exigirConfigurar();
+  const { sesion, tenantId } = await exigirOperador(datos);
+  await auditar(tenantId, sesion.nombre, "catalogo_sincronizado");
   const { sincronizarCatalogo } = await import("@/lib/tienda");
 
-  const r = await sincronizarCatalogo(sesion.tenantId);
-  revalidatePath("/panel/catalogo");
-  revalidatePath("/panel/tienda");
+  const r = await sincronizarCatalogo(tenantId);
+  revalidatePath(`/admin/${tenantId}/catalogo`);
+  revalidatePath(`/admin/${tenantId}/tienda`);
 
   if (!r.ok) return { error: `No se pudo sincronizar: ${r.error}` };
   return { ok: `${r.importados} producto(s) sincronizado(s) desde la tienda.` };

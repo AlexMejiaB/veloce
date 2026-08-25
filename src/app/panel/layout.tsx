@@ -25,24 +25,10 @@ export default async function LayoutPanel({ children }: LayoutProps<"/panel">) {
             <Link href="/panel/aprobaciones" className="hover:text-marca">
               Aprobaciones
             </Link>
-            {puede(sesion.rol, "configurar") && (
-              <>
-                <Link href="/panel/catalogo" className="hover:text-marca">
-                  Catálogo
-                </Link>
-                <Link href="/panel/faqs" className="hover:text-marca">
-                  Preguntas
-                </Link>
-                <Link href="/panel/lineas" className="hover:text-marca">
-                  Líneas
-                </Link>
-                <Link href="/panel/tienda" className="hover:text-marca">
-                  Tienda
-                </Link>
-                <Link href="/panel/configuracion" className="hover:text-marca">
-                  Configuración
-                </Link>
-              </>
+            {puede(sesion.rol, "ajustes") && (
+              <Link href="/panel/ajustes" className="hover:text-marca">
+                Ajustes
+              </Link>
             )}
             {puede(sesion.rol, "equipo") && (
               <Link href="/panel/equipo" className="hover:text-marca">

@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import type { Uso } from "@/lib/agente/llm";
+import { limiteDelPlan } from "@/lib/planes";
 
 /**
  * Medición y tope de consumo por cliente.
@@ -28,7 +29,7 @@ export async function consultarUso(tenantId: string): Promise<EstadoUso> {
   const [t, uso] = await Promise.all([
     db.tenant.findUnique({
       where: { id: tenantId },
-      select: { limiteMensajesMes: true },
+      select: { plan: true, limiteMensajesMes: true },
     }),
     db.usoMensual.findUnique({
       where: { tenantId_periodo: { tenantId, periodo } },
@@ -36,7 +37,10 @@ export async function consultarUso(tenantId: string): Promise<EstadoUso> {
     }),
   ]);
 
-  const limite = t?.limiteMensajesMes ?? null;
+  // El tope sale del plan contratado, no del campo suelto del tenant: ese campo
+  // sólo puede bajarlo. Leerlo crudo permitía borrarse el límite y gastar sin
+  // freno, que es justo lo que el plan debe impedir.
+  const limite = t ? limiteDelPlan(t.plan, t.limiteMensajesMes) : null;
   const mensajes = uso?.mensajes ?? 0;
 
   return {

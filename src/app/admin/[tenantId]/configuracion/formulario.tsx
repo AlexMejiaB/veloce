@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { guardarConfiguracion, type EstadoAccion } from "@/lib/acciones/configuracion";
-import { Campo, Area, Guardar, Aviso } from "@/components/panel/campos";
+import { Campo, Area, Guardar, Aviso, Negocio } from "@/components/panel/campos";
 
 type Config = {
   tonoMarca: string;
@@ -26,11 +26,12 @@ const MODELOS = [
   { id: "gemini-2.5-flash-lite", nombre: "Gemini 2.5 Flash Lite — el más barato" },
 ];
 
-export function FormularioConfiguracion({ config }: { config: Config }) {
+export function FormularioConfiguracion({ tenantId, config }: { tenantId: string; config: Config }) {
   const [estado, accion] = useActionState(guardarConfiguracion, {} as EstadoAccion);
 
   return (
     <form action={accion} className="mt-8 max-w-2xl space-y-6">
+      <Negocio tenantId={tenantId} />
       <Area
         etiqueta="Tono de marca"
         nombre="tonoMarca"

@@ -83,7 +83,9 @@ export default async function Admin() {
               {tenants.map((t) => (
                 <tr key={t.id} className="border-b border-borde">
                   <td className="py-3 pr-4">
-                    <span className="font-semibold">{t.nombre}</span>
+                    <Link href={`/admin/${t.id}`} className="font-semibold hover:text-marca">
+                      {t.nombre}
+                    </Link>
                     <span className="block text-xs text-apagado">{t.slug}</span>
                   </td>
                   <td className="py-3 pr-4">{t.plan}</td>

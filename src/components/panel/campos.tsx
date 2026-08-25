@@ -67,6 +67,17 @@ export function Area({
   );
 }
 
+/**
+ * Sobre qué negocio actúa el formulario.
+ *
+ * Va en todo formulario de la consola de operación: `exigirOperador` lee este
+ * campo y rechaza la acción si falta. Es un campo oculto y por tanto
+ * manipulable — lo que impide tocar otra tienda es el permiso, no el valor.
+ */
+export function Negocio({ tenantId }: { tenantId: string }) {
+  return <input type="hidden" name="tenantId" value={tenantId} />;
+}
+
 export function Guardar({ children = "Guardar" }: { children?: React.ReactNode }) {
   const { pending } = useFormStatus();
   return (

@@ -2,51 +2,84 @@
 
 **Última actualización:** agosto 2026
 
-## Qué es y qué será
+## Qué es
 
-Veloce nació como proyecto gemelo de Highticket: la misma oferta con dos marcas.
-Esa simetría se abandonó.
+**Veloce AI es un SaaS de agentes de IA para e-commerce, operado como servicio
+gestionado.** Nosotros configuramos cada tienda; el cliente entra a ver
+resultados, atender lo que el agente le entrega y mover un conjunto acotado de
+ajustes que nosotros definimos.
 
-**Highticket es el SaaS. Veloce queda como landing de presentación.**
+Esto revierte la decisión anterior — *"Highticket es el SaaS, Veloce queda como
+landing"* — y separa los dos productos por modelo de negocio, no por marca:
 
-Hoy este repositorio todavía contiene el producto completo (panel, webhook,
-agente, base de datos), porque se construyó a la par. La conversión a landing
-está pendiente y consiste en quitar:
+| | Highticket | Veloce AI |
+|---|---|---|
+| Modelo | Autoservicio: el cliente se da de alta y configura | **Gestionado: lo configuramos nosotros** |
+| Panel del cliente | Configura todo su negocio | Métricas, conversaciones, aprobaciones y presets |
+| Configuración | El dueño, desde `/panel` | Nosotros, desde la consola de operación |
 
-- `src/app/panel/**` y `src/app/admin/**`
-- `src/app/api/**` y `src/proxy.ts`
-- `prisma/` y las dependencias de servidor (Prisma, bcrypt, jose)
-- Los scripts de base de datos de `package.json`
+El nicho es el mismo en ambos y no ha cambiado nunca: e-commerce mexicano que
+vende por WhatsApp e Instagram. No hay verticales ni nichos alternativos en el
+código — ningún enum, campo ni copy los contempla.
 
-Queda la landing estática, que dirige a WhatsApp.
+## Plan vigente
 
-**Verificación al terminar:** `pnpm build` produce sólo rutas estáticas, sin
-ninguna marcada como `ƒ (Dynamic)`.
+`PLAN.md` tiene el detalle por fases. Resumen:
 
-## Mientras tanto
+| Fase | Qué entrega | Estado |
+|---|---|---|
+| 0 | Dirección, `planes.ts` portado y tope de gasto real | **Hecha** |
+| 1 | Frontera cliente/operador: la configuración se muda a la consola | Pendiente |
+| 2 | Intervención humana: alerta, toma de control, IA en silencio | Pendiente |
+| 3 | Chat web en la landing, puenteado a WhatsApp | Pendiente |
+| 4 | Venta asistida con link de pago | Pendiente |
+| 5 | Aprendizaje: cada conversación alimenta la librería del cliente | Pendiente |
+| 6 | Cuenta demo con datos vivos | Pendiente |
 
-El código es equivalente al de Highticket salvo la identidad de marca (rojo
-`#F4453C` contra el dorado del logotipo de Highticket) y el contenido comercial
-de `src/lib/site.ts`.
+## Lo que ya funciona
 
-Las trampas técnicas documentadas en el `ESTADO.md` de Highticket **aplican
-igual aquí**: los tokens de razonamiento de Gemini, las desviaciones de su capa
-OpenAI, el `\b` sin acentos, los regex globales con `lastIndex`, y la sintaxis
-de tamaños de Tailwind v4. No las repito; consúltalas allá.
+Landing, schema multi-tenant, webhook de WhatsApp e Instagram con firma y
+deduplicación, motor del agente con sus cuatro barreras, captura de leads,
+escalamiento con aviso al equipo, motor de aprobaciones por niveles, conectores
+de tienda en sólo lectura, auditoría, métricas, hilo de conversación, catálogo
+con importación CSV, FAQs, líneas de marca y login con rate limit.
 
-Un aviso que sí es propio de este repo: **los historiales de migración de Prisma
-de los dos proyectos son distintos**. Copiar `prisma/migrations/` de Highticket
-a Veloce mete una migración inicial ajena que falla con `type "Plan" already
-exists` y deja un registro bloqueando el historial.
+**101 pruebas** en verde, sin necesidad de base de datos.
+
+## Lo que falta y duele
+
+- **No se puede responder desde el panel.** Las únicas salidas hacia WhatsApp
+  son el webhook, el aviso al equipo, la alerta de stock y la acción
+  `enviar_mensaje`. Sin esto no hay forma de tomar el control de un caso, que
+  es justo lo que pide la Fase 2.
+- **El primer `SOPORTE_VELOCE` sólo se crea por SQL.** `crearTenant` crea
+  `DUENO` e `invitarUsuario` excluye ese rol a propósito.
+- **El rate limit es en memoria, por proceso.** Con más de una instancia el
+  límite efectivo se multiplica.
+- **Las sesiones no se pueden revocar** antes de sus 8 horas.
+- **El seed no siembra conversaciones**, así que el panel de métricas se ve
+  vacío en una instalación nueva.
+
+## Aviso propio de este repo
+
+Los historiales de migración de Prisma de Veloce y Highticket **son distintos**:
+la migración inicial tiene otro timestamp (`20260820015747` aquí,
+`20260820015803` allá) aunque su SQL sea idéntico. Copiar `prisma/migrations/`
+de un repo al otro falla con `type "Plan" already exists` y deja un registro
+bloqueando el historial.
+
+Las trampas técnicas de fondo — tokens de razonamiento de Gemini, las
+desviaciones de su capa OpenAI, el `\b` sin acentos, los regex globales con
+`lastIndex` — están documentadas en `CLAUDE.md` y en el `ESTADO.md` de
+Highticket.
 
 ## Puesta en marcha
-
-Idéntica a Highticket; ver `README.md` y el `DESPLIEGUE.md` de aquel repo.
 
 ```bash
 pnpm install
 cp .env.example .env
 pnpm db:generate
 pnpm db:deploy
+pnpm db:seed
 pnpm dev
 ```

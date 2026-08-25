@@ -6,7 +6,7 @@ import {
   FormularioLinea,
   FormularioAsignar,
   FormularioEjemplo,
-} from "@/app/panel/lineas/formularios";
+} from "@/app/admin/[tenantId]/lineas/formularios";
 
 export const metadata: Metadata = {
   title: "Líneas y contexto",
@@ -15,12 +15,13 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function Lineas() {
-  const sesion = await exigirPermiso("configurar");
+export default async function Lineas({ params }: PageProps<"/admin/[tenantId]/lineas">) {
+  await exigirPermiso("admin");
+  const { tenantId } = await params;
 
   const [lineas, ejemplos, sinLinea] = await Promise.all([
     db.lineaProducto.findMany({
-      where: { tenantId: sesion.tenantId, activo: true },
+      where: { tenantId, activo: true },
       orderBy: { creadoEn: "asc" },
       select: {
         id: true,
@@ -31,7 +32,7 @@ export default async function Lineas() {
       },
     }),
     db.ejemploRespuesta.findMany({
-      where: { tenantId: sesion.tenantId, activo: true },
+      where: { tenantId, activo: true },
       orderBy: { creadoEn: "desc" },
       select: {
         id: true,
@@ -41,7 +42,7 @@ export default async function Lineas() {
       },
     }),
     db.producto.count({
-      where: { tenantId: sesion.tenantId, activo: true, lineaId: null },
+      where: { tenantId, activo: true, lineaId: null },
     }),
   ]);
 
@@ -64,8 +65,8 @@ export default async function Lineas() {
       )}
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
-        <FormularioLinea />
-        <FormularioAsignar lineas={opciones} />
+        <FormularioLinea tenantId={tenantId} />
+        <FormularioAsignar tenantId={tenantId} lineas={opciones} />
       </div>
 
       <h2 className="titular mt-12 text-xl">
@@ -95,6 +96,7 @@ export default async function Lineas() {
               </div>
               <p className="mt-2 whitespace-pre-wrap text-sm text-apagado">{l.contexto}</p>
               <form action={eliminarLinea} className="mt-3">
+                <input type="hidden" name="tenantId" value={tenantId} />
                 <input type="hidden" name="id" value={l.id} />
                 <button
                   type="submit"
@@ -110,7 +112,7 @@ export default async function Lineas() {
 
       <h2 className="titular mt-14 text-xl">Ejemplos de estilo</h2>
       <div className="mt-4 max-w-2xl">
-        <FormularioEjemplo lineas={opciones} />
+        <FormularioEjemplo tenantId={tenantId} lineas={opciones} />
       </div>
 
       {ejemplos.length > 0 && (
@@ -126,6 +128,7 @@ export default async function Lineas() {
                   </p>
                 </div>
                 <form action={eliminarEjemplo}>
+                  <input type="hidden" name="tenantId" value={tenantId} />
                   <input type="hidden" name="id" value={e.id} />
                   <button
                     type="submit"

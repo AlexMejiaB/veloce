@@ -6,13 +6,14 @@ import {
   importarCatalogo,
   type EstadoAccion,
 } from "@/lib/acciones/configuracion";
-import { Campo, Area, Guardar, Aviso } from "@/components/panel/campos";
+import { Campo, Area, Guardar, Aviso, Negocio } from "@/components/panel/campos";
 
-export function FormularioProducto() {
+export function FormularioProducto({ tenantId }: { tenantId: string }) {
   const [estado, accion] = useActionState(guardarProducto, {} as EstadoAccion);
 
   return (
     <form action={accion} className="space-y-4 border border-borde bg-papel p-6">
+      <Negocio tenantId={tenantId} />
       <h2 className="titular text-lg">Agregar o actualizar</h2>
       <p className="text-xs text-apagado">
         Si el SKU ya existe, se actualiza en lugar de duplicarse.
@@ -30,11 +31,12 @@ export function FormularioProducto() {
   );
 }
 
-export function FormularioImportar() {
+export function FormularioImportar({ tenantId }: { tenantId: string }) {
   const [estado, accion] = useActionState(importarCatalogo, {} as EstadoAccion);
 
   return (
     <form action={accion} className="space-y-4 border border-borde bg-papel p-6">
+      <Negocio tenantId={tenantId} />
       <h2 className="titular text-lg">Importar CSV</h2>
       <p className="text-xs text-apagado">
         Pega el contenido de tu hoja de cálculo. Encabezado obligatorio:{" "}

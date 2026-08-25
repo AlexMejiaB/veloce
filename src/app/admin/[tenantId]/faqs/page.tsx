@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { exigirPermiso } from "@/lib/permisos";
 import { eliminarFaq } from "@/lib/acciones/configuracion";
-import { FormularioFaq } from "@/app/panel/faqs/formulario";
+import { FormularioFaq } from "@/app/admin/[tenantId]/faqs/formulario";
 
 export const metadata: Metadata = {
   title: "Preguntas frecuentes",
@@ -11,11 +11,12 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function Faqs() {
-  const sesion = await exigirPermiso("configurar");
+export default async function Faqs({ params }: PageProps<"/admin/[tenantId]/faqs">) {
+  await exigirPermiso("admin");
+  const { tenantId } = await params;
 
   const faqs = await db.faq.findMany({
-    where: { tenantId: sesion.tenantId, activo: true },
+    where: { tenantId, activo: true },
     orderBy: { actualEn: "desc" },
     select: { id: true, pregunta: true, respuesta: true },
   });
@@ -29,7 +30,7 @@ export default async function Faqs() {
       </p>
 
       <div className="mt-8">
-        <FormularioFaq />
+        <FormularioFaq tenantId={tenantId} />
       </div>
 
       <h2 className="titular mt-12 text-xl">
@@ -48,6 +49,7 @@ export default async function Faqs() {
                   <p className="mt-1.5 text-sm text-apagado">{f.respuesta}</p>
                 </div>
                 <form action={eliminarFaq}>
+                  <input type="hidden" name="tenantId" value={tenantId} />
                   <input type="hidden" name="id" value={f.id} />
                   <button
                     type="submit"

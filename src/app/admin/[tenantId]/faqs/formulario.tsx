@@ -2,13 +2,14 @@
 
 import { useActionState } from "react";
 import { guardarFaq, type EstadoAccion } from "@/lib/acciones/configuracion";
-import { Campo, Area, Guardar, Aviso } from "@/components/panel/campos";
+import { Campo, Area, Guardar, Aviso, Negocio } from "@/components/panel/campos";
 
-export function FormularioFaq() {
+export function FormularioFaq({ tenantId }: { tenantId: string }) {
   const [estado, accion] = useActionState(guardarFaq, {} as EstadoAccion);
 
   return (
     <form action={accion} className="max-w-2xl space-y-4 border border-borde bg-papel p-6">
+      <Negocio tenantId={tenantId} />
       <Campo
         etiqueta="Pregunta"
         nombre="pregunta"
