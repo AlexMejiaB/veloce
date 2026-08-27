@@ -33,6 +33,7 @@ export default async function LayoutNegocio({
     ["lineas", "Líneas"],
     ["canales", "Canales"],
     ["tienda", "Tienda"],
+    ["documentos", "Documentos"],
     ["configuracion", "Configuración"],
   ] as const;
 

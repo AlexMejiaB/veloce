@@ -26,6 +26,13 @@ export type ConfigModelo = {
   modelo?: string | null;
   temperatura?: number | null;
   razonamiento?: string | null;
+  /** Proveedor propio del cliente. Sin esto, el del sistema. */
+  baseUrl?: string | null;
+  /**
+   * Llave del cliente, ya descifrada. Llega en claro hasta aquí y no se
+   * registra en ningún log: es una credencial con costo asociado.
+   */
+  clave?: string | null;
 };
 
 /** Consumo de una llamada, para el tope de gasto y los reportes. */
@@ -138,11 +145,18 @@ async function llamar(
   const razonamiento = conRazonamiento ? razonamientoConfigurado(opciones.config) : null;
   const modelo = opciones.config?.modelo || LLM_MODELO;
 
-  return fetch(`${LLM_BASE_URL.replace(/\/$/, "")}/chat/completions`, {
+  // Proveedor y llave del cliente cuando los tiene; si no, los del sistema.
+  // Van juntos a propósito: una llave de un proveedor contra la URL de otro
+  // sólo produce un 401 confuso.
+  const proveedorPropio = Boolean(opciones.config?.baseUrl && opciones.config?.clave);
+  const baseUrl = proveedorPropio ? opciones.config!.baseUrl! : LLM_BASE_URL;
+  const clave = proveedorPropio ? opciones.config!.clave! : LLM_API_KEY;
+
+  return fetch(`${baseUrl.replace(/\/$/, "")}/chat/completions`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      authorization: `Bearer ${LLM_API_KEY}`,
+      authorization: `Bearer ${clave}`,
     },
     body: JSON.stringify({
       model: modelo,

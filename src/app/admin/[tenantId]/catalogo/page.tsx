@@ -74,7 +74,9 @@ export default async function Catalogo({ params }: PageProps<"/admin/[tenantId]/
                     {pesos.format(p.precioCentavos / 100)}
                   </td>
                   <td className="py-3 pr-4 tabular-nums">
-                    {p.stock === 0 ? (
+                    {p.stock === null ? (
+                      <span className="text-apagado">—</span>
+                    ) : p.stock === 0 ? (
                       <span className="font-bold text-marca">Agotado</span>
                     ) : (
                       p.stock

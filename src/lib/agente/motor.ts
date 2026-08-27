@@ -87,7 +87,49 @@ function configDe(c: ContextoTenant): ConfigModelo {
     modelo: c.llmModelo,
     temperatura: c.llmTemperatura,
     razonamiento: c.llmRazonamiento,
+    baseUrl: c.llmBaseUrl,
+    clave: c.llmClave,
   };
+}
+
+/** Etiqueta legible de cada tipo de documento, para encabezar su bloque. */
+const TITULO_DOCUMENTO: Record<string, string> = {
+  BRIEFING: "BRIEF DEL NEGOCIO",
+  BRANDING: "MANUAL DE MARCA",
+  CATALOGO: "CATÁLOGO Y SERVICIOS",
+  POLITICAS: "POLÍTICAS",
+  OTRO: "DOCUMENTO",
+};
+
+/**
+ * Documentos del cliente, recortados.
+ *
+ * El recorte no es cosmético: un manual de marca entero puede ser decenas de
+ * miles de caracteres y desplazaría a los DATOS VERIFICADOS, que son los que
+ * sostienen precios y existencias. Se limita por documento y en total.
+ */
+const TOPE_POR_DOCUMENTO = 4000;
+const TOPE_TOTAL_DOCUMENTOS = 12000;
+
+export function componerDocumentos(
+  documentos: { tipo: string; nombre: string; texto: string }[],
+): string {
+  if (documentos.length === 0) return "";
+
+  const bloques: string[] = [];
+  let usado = 0;
+
+  for (const d of documentos) {
+    if (usado >= TOPE_TOTAL_DOCUMENTOS) break;
+    const disponible = Math.min(TOPE_POR_DOCUMENTO, TOPE_TOTAL_DOCUMENTOS - usado);
+    const texto = d.texto.trim().slice(0, disponible);
+    if (!texto) continue;
+    usado += texto.length;
+    bloques.push(`### ${TITULO_DOCUMENTO[d.tipo] ?? "DOCUMENTO"} — ${d.nombre}\n${texto}`);
+  }
+
+  if (bloques.length === 0) return "";
+  return `\nDOCUMENTOS DEL NEGOCIO (contexto de fondo; los precios y existencias siguen saliendo sólo de DATOS VERIFICADOS):\n${bloques.join("\n\n")}`;
 }
 
 /** Paso 1: clasificar la intención y extraer datos de prospecto. */
@@ -154,6 +196,7 @@ REGLAS ABSOLUTAS:
 
 DATOS VERIFICADOS:
 ${datosVerificados}
+${componerDocumentos(contexto.documentos)}
 ${contexto.instruccionesExtra ? `\nINDICACIONES DEL NEGOCIO (no anulan las reglas de arriba):\n${contexto.instruccionesExtra}` : ""}
 ${ejemplos ? `\n${ejemplos}` : ""}`,
       },
