@@ -19,7 +19,8 @@ export type Permiso =
   | "equipo" // altas y bajas de usuarios del tenant
   | "aprobar_revision" // acciones de impacto medio
   | "aprobar_bloqueo" // irreversibles o que mueven dinero
-  | "admin"; // consola multi-tenant
+  | "admin" // consola multi-tenant
+  | "tienda"; // merch de la casa: playeras, pedidos y fotos del sitio
 
 /**
  * Veloce se opera como servicio gestionado: la configuración de fondo la
@@ -42,6 +43,9 @@ const PERMISOS: Record<string, readonly Permiso[]> = {
     "aprobar_revision",
     "aprobar_bloqueo",
     "admin",
+    // La tienda es de la casa: ningún cliente la administra, ni siquiera el
+    // dueño de su propio tenant.
+    "tienda",
   ],
 };
 
