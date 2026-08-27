@@ -1,15 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Montserrat } from "next/font/google";
 import { site } from "@/lib/site";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+// El manual de marca pide Montserrat para todo, logotipo incluido.
+const montserrat = Montserrat({
+  variable: "--font-montserrat",
   subsets: ["latin"],
   display: "swap",
 });
 
-const urlBase = process.env.NEXT_PUBLIC_SITE_URL ?? "https://veloce.ai";
+const urlBase = process.env.NEXT_PUBLIC_SITE_URL ?? "https://velocedesign.com";
 
 export const metadata: Metadata = {
   metadataBase: new URL(urlBase),
@@ -19,11 +20,12 @@ export const metadata: Metadata = {
   },
   description: site.descripcion,
   keywords: [
+    "agencia de marketing digital San Luis Potosí",
+    "agentes de IA personalizados",
     "agente de IA WhatsApp",
     "automatización e-commerce México",
-    "atención al cliente con IA",
-    "WhatsApp Business API",
-    "chatbot tienda en línea",
+    "desarrollo web y e-commerce",
+    "SaaS a la medida",
   ],
   openGraph: {
     type: "website",
@@ -42,13 +44,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#050505",
+  themeColor: "#000000",
   colorScheme: "light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es-MX" className={`${inter.variable} h-full`}>
+    <html lang="es-MX" className={`${montserrat.variable} h-full`}>
       <body className="min-h-full flex flex-col bg-papel text-tinta">{children}</body>
     </html>
   );
