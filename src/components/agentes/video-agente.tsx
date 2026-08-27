@@ -6,10 +6,13 @@ import { Volume2, VolumeX } from "lucide-react";
 /**
  * El agente entrando en escena, en el hueco donde antes estaba su foto.
  *
+ * El video LLEVA VOZ: el agente se presenta hablando, con subtítulos quemados.
+ * Eso hace que el botón de sonido no sea un adorno — sin él sólo se ve gesticular.
+ *
  * Arranca mudo porque no hay alternativa: todo navegador bloquea el autoplay
- * con sonido y devolvería una promesa rechazada. El botón lo activa, y al
- * hacerlo el video vuelve al principio — quien pide sonido quiere la escena
- * completa, no lo que quede de ella.
+ * con sonido y devolvería una promesa rechazada. El botón lo activa y devuelve
+ * el video al principio — quien pide sonido quiere el mensaje entero, no lo que
+ * quede de él.
  *
  * No hace bucle a propósito. La secuencia termina con el agente sentado
  * mirando a cámara, y ese plano sostenido es el remate; volver a empezar lo
@@ -51,7 +54,7 @@ export function VideoAgente() {
         playsInline
         preload="metadata"
         poster="/video/agente-poster.webp"
-        aria-label="El agente de Veloce entra, saluda y se sienta"
+        aria-label="El agente de Veloce entra, saluda y se presenta"
         className="w-full object-cover"
       >
         <source src="/video/agente.webm" type="video/webm" />
