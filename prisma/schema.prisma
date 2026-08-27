@@ -69,6 +69,11 @@ model Tenant {
   // Sobreescriben el valor global del entorno cuando están definidas.
   llmModelo       String?
   llmTemperatura  Float?
+  /// Proveedor propio del cliente. Sin esto se usa el del sistema.
+  llmBaseUrl      String?
+  /// Llave del cliente, cifrada en reposo como el token de WhatsApp: es una
+  /// credencial de terceros con costo asociado y nunca se devuelve al panel.
+  llmClaveCifrada String?
   /// none | low | medium | high. Los modelos que razonan gastan tokens
   /// pensando; para clasificar y redactar dos frases no hace falta.
   llmRazonamiento String?
@@ -110,6 +115,10 @@ model Tenant {
   lineas         LineaProducto[]
   ejemplos       EjemploRespuesta[]
   uso            UsoMensual[]
+  playeras       Playera[]
+  pedidosMerch   PedidoMerch[]
+  imagenesSitio  ImagenSitio[]
+  documentos     DocumentoTenant[]
 
   @@index([activo])
 }
@@ -230,7 +239,10 @@ model Producto {
   descripcion String?
   precioCentavos Int
   moneda      String   @default("MXN")
-  stock       Int      @default(0)
+  /// `null` = no aplica. Un servicio no tiene existencias, y decir "sin
+  /// existencia" de un paquete mensual hace que el agente invente que está
+  /// agotado. Cero sigue significando agotado de verdad.
+  stock       Int?
   activo      Boolean  @default(true)
   // Origen del dato: carga manual, Google Sheets/CSV o conector de tienda.
   fuente      String   @default("manual")
@@ -262,6 +274,10 @@ model Faq {
 enum Canal {
   WHATSAPP
   INSTAGRAM
+  /// Chat de la página. Se pide nombre y teléfono antes de abrirlo, así que
+  /// el contacto se crea igual que uno de WhatsApp y no hace falta sesión
+  /// anónima.
+  WEB
 }
 
 enum Intencion {
@@ -490,4 +506,195 @@ model ClaveIdempotencia {
 
   @@unique([tenantId, clave])
   @@index([tenantId, creadoEn])
+}
+
+// ------------------------------------------------------------------ Merch
+//
+// La tienda de playeras es de la casa, no de un cliente, pero cuelga igual de
+// un Tenant: la regla del repo es que ningún dato de negocio viva fuera del
+// grafo multi-tenant, y así mañana una tienda por marca no obliga a rehacer
+// las consultas.
+
+enum Talla {
+  S
+  M
+  L
+  XL
+  XXL
+}
+
+enum EstadoPedidoMerch {
+  /// Creado y a la espera del webhook de la pasarela. Nunca se surte así.
+  PENDIENTE
+  PAGADO
+  ENVIADO
+  ENTREGADO
+  CANCELADO
+}
+
+model Playera {
+  id             String   @id @default(cuid())
+  tenantId       String
+  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  slug           String
+  nombre         String
+  descripcion    String?
+  /// En centavos, para no arrastrar errores de punto flotante en el cobro.
+  precioCentavos Int      @default(49900)
+  activo         Boolean  @default(true)
+  orden          Int      @default(0)
+  creadoEn       DateTime @default(now())
+  actualEn       DateTime @updatedAt
+
+  imagenes  ImagenPlayera[]
+  variantes VariantePlayera[]
+  items     ItemPedido[]
+
+  @@unique([tenantId, slug])
+  @@index([tenantId, activo, orden])
+}
+
+/// Las imágenes viven en la base y se sirven por ruta propia: así el despliegue
+/// no depende de un disco persistente ni de un bucket externo.
+model ImagenPlayera {
+  id        String  @id @default(cuid())
+  playeraId String
+  playera   Playera @relation(fields: [playeraId], references: [id], onDelete: Cascade)
+  datos     Bytes
+  tipoMime  String
+  alt       String?
+  orden     Int     @default(0)
+
+  @@index([playeraId, orden])
+}
+
+model VariantePlayera {
+  id        String  @id @default(cuid())
+  playeraId String
+  playera   Playera @relation(fields: [playeraId], references: [id], onDelete: Cascade)
+  talla     Talla
+  stock     Int     @default(0)
+
+  @@unique([playeraId, talla])
+}
+
+model PedidoMerch {
+  id       String @id @default(cuid())
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  /// Número legible para hablar con el comprador ("tu pedido #1047").
+  numero   Int    @unique @default(autoincrement())
+
+  nombre   String
+  correo   String
+  telefono String
+
+  calle       String
+  colonia     String?
+  ciudad      String
+  estadoEnvio String
+  cp          String
+  referencias String?
+
+  subtotalCentavos Int
+  envioCentavos    Int
+  totalCentavos    Int
+
+  estado EstadoPedidoMerch @default(PENDIENTE)
+
+  /// Preferencia de Checkout Pro. Se guarda para que un reintento reutilice la
+  /// misma en vez de abrir un cobro nuevo.
+  mpPreferenceId String?
+  /// Único: el webhook de Mercado Pago reentrega y no debe pagar dos veces.
+  mpPaymentId    String? @unique
+
+  creadoEn DateTime  @default(now())
+  pagadoEn DateTime?
+  actualEn DateTime  @updatedAt
+
+  items ItemPedido[]
+
+  @@index([tenantId, estado, creadoEn])
+}
+
+model ItemPedido {
+  id        String      @id @default(cuid())
+  pedidoId  String
+  pedido    PedidoMerch @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  playeraId String
+  playera   Playera     @relation(fields: [playeraId], references: [id])
+
+  /// Nombre y precio congelados: si mañana sube el precio, el pedido viejo
+  /// tiene que seguir diciendo lo que el comprador aceptó.
+  nombreProducto         String
+  precioUnitarioCentavos Int
+  talla                  Talla
+  cantidad               Int
+
+  @@index([pedidoId])
+}
+
+// --------------------------------------------------------- Fotos del sitio
+
+/// Imágenes que se administran desde la consola: portafolio y carrusel. Mismo
+/// almacenamiento que las de las playeras.
+model ImagenSitio {
+  id       String   @id @default(cuid())
+  tenantId String
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  /// Dónde se usa: "portafolio", "clientes", …
+  seccion  String
+  titulo   String?
+  alt      String?
+  datos    Bytes
+  tipoMime String
+  orden    Int      @default(0)
+  activo   Boolean  @default(true)
+  creadoEn DateTime @default(now())
+
+  @@index([tenantId, seccion, activo, orden])
+}
+
+// ------------------------------------------------- Documentos del cliente
+
+enum TipoDocumento {
+  /// Brief de producto o de negocio.
+  BRIEFING
+  /// Manual de marca: tono, vocabulario, qué no decir.
+  BRANDING
+  /// Catálogo, tarifario o lista de servicios en prosa.
+  CATALOGO
+  /// Políticas, términos, garantías.
+  POLITICAS
+  OTRO
+}
+
+/**
+ * Documentos que definen cómo habla y qué sabe el agente.
+ *
+ * Se guardan dos cosas: el archivo original, para que una persona pueda
+ * descargarlo, y `texto`, que es lo ÚNICO que llega al prompt. La separación
+ * importa: el texto se extrae al subir pero queda editable, así que un
+ * operador puede recortar lo que no debe influir al agente antes de activarlo.
+ *
+ * Un documento sólo alimenta al agente si `activo` es verdadero, para poder
+ * apagarlo sin borrarlo cuando dice algo que ya no se sostiene.
+ */
+model DocumentoTenant {
+  id       String        @id @default(cuid())
+  tenantId String
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tipo     TipoDocumento @default(OTRO)
+  nombre   String
+  /// Archivo original. Se conserva para consulta humana, no para el agente.
+  datos    Bytes
+  tipoMime String
+  /// Lo que de verdad lee el agente. Editable: la extracción no siempre acierta.
+  texto    String?
+  activo   Boolean       @default(true)
+  orden    Int           @default(0)
+  creadoEn DateTime      @default(now())
+  actualEn DateTime      @updatedAt
+
+  @@index([tenantId, activo, orden])
 }

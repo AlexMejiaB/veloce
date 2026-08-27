@@ -42,6 +42,20 @@ const esquema = z.object({
   // Valores: none | low | medium | high | omitir (no manda el parámetro).
   LLM_RAZONAMIENTO: z.string().default("none"),
 
+  /**
+   * Tenant de la casa: es dueño del merch y es el contexto con el que responde
+   * el chat de la página. Se identifica por slug para no quemar un cuid.
+   */
+  TENANT_SITIO: z.string().default("veloce"),
+
+  /**
+   * Mercado Pago. Opcionales a propósito: sin ellos la tienda no cobra, pero
+   * el resto del sitio arranca igual. Fallar el arranque entero por no tener
+   * la pasarela configurada sería peor.
+   */
+  MP_ACCESS_TOKEN: z.string().optional(),
+  MP_WEBHOOK_SECRET: z.string().optional(),
+
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 });
 

@@ -13,6 +13,8 @@ export default defineConfig({
       META_APP_SECRET: "app-secret-de-pruebas",
       META_VERIFY_TOKEN: "verify-token-de-pruebas",
       LLM_API_KEY: "llave-de-pruebas",
+      MP_ACCESS_TOKEN: "TEST-token-de-pruebas",
+      MP_WEBHOOK_SECRET: "secreto-webhook-de-pruebas",
     },
   },
   resolve: {

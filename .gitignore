@@ -58,3 +58,10 @@ skills-lock.json
 # color activo del despliegue azul/verde: estado de la máquina, no del repo.
 # Lo genera infra/scripts/comun.sh si falta, y lo reescribe cada despliegue.
 /infra/nginx/activo.conf
+
+# Material fuente pesado. Los derivados que usa el sitio SÍ se versionan
+# (public/video/hero.mp4 pesa 965 KB frente a los 77 MB del original); meter
+# los originales aquí haría que cada clon del repo arrastrase 150 MB.
+# Guárdalos fuera del repo o en almacenamiento aparte.
+*.MOV
+*.mov

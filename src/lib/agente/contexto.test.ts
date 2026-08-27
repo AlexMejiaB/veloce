@@ -14,6 +14,9 @@ const base: ContextoTenant = {
   llmModelo: null,
   llmTemperatura: null,
   llmRazonamiento: null,
+  llmBaseUrl: null,
+  llmClave: null,
+  documentos: [],
 };
 
 const producto = {
