@@ -27,6 +27,20 @@ pnpm db:studio
 pnpm llm:probar                # comprueba el proveedor de LLM de verdad
 ```
 
+Despliegue en local sobre Docker, azul/verde detrás de un túnel de Cloudflare
+(`infra/README.md` tiene el detalle):
+
+```bash
+infra/scripts/arrancar.sh      # toda la pila: base, color activo, nginx, túnel
+infra/scripts/desplegar.sh     # construye el color inactivo y conmuta sin cortar
+infra/scripts/revertir.sh      # vuelve al color anterior, sin reconstruir
+infra/scripts/estado.sh        # color activo y URL pública actual
+```
+
+La URL pública no cambia al desplegar porque el túnel apunta a nginx, no a la
+aplicación. Los dos colores comparten base: una migración destructiva rompe al
+color viejo mientras conviven — sepárala en dos despliegues.
+
 Una sola prueba: `pnpm vitest run src/lib/agente/guardrails.test.ts`, o por
 nombre `pnpm vitest run -t "tarjeta"`.
 

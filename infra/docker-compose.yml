@@ -1,0 +1,109 @@
+# Despliegue azul/verde de Veloce AI.
+#
+#   cloudflared ── nginx ──> veloce-azul  ó  veloce-verde ──> veloce-postgres
+#
+# El túnel y nginx no se tocan al desplegar; sólo se levanta el color inactivo,
+# se comprueba su salud y se conmuta el upstream. Por eso la URL pública sólo
+# cambia si se reinicia el túnel, no con cada versión.
+
+name: veloce
+
+services:
+  veloce-postgres:
+    image: docker.io/library/postgres:17-alpine
+    container_name: veloce-postgres
+    environment:
+      POSTGRES_USER: veloce
+      POSTGRES_PASSWORD: veloce
+      POSTGRES_DB: veloce_ai
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Sólo en localhost: la base no se expone por el túnel bajo ninguna
+    # circunstancia. El puerto es 5433 para no chocar con el Postgres del sistema.
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U veloce -d veloce_ai"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    networks: [veloce]
+
+  veloce-azul:
+    build: &build_app
+      context: ..
+      dockerfile: infra/Dockerfile
+    # Una etiqueta por color: el color inactivo conserva la imagen anterior,
+    # que es lo que hace posible revertir sin reconstruir.
+    image: veloce-ai:azul
+    container_name: veloce-azul
+    env_file: ../.env
+    environment: &entorno_app
+      # Gana sobre el .env: dentro de la red de compose la base es un nombre de
+      # servicio, no localhost:5433.
+      DATABASE_URL: postgresql://veloce:veloce@veloce-postgres:5432/veloce_ai?schema=public
+      NODE_ENV: production
+      COLOR_DESPLIEGUE: azul
+    ports:
+      - "127.0.0.1:3001:3000"
+    depends_on:
+      veloce-postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [veloce]
+
+  veloce-verde:
+    build: *build_app
+    image: veloce-ai:verde
+    container_name: veloce-verde
+    env_file: ../.env
+    environment:
+      <<: *entorno_app
+      COLOR_DESPLIEGUE: verde
+    ports:
+      - "127.0.0.1:3002:3000"
+    depends_on:
+      veloce-postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [veloce]
+
+  veloce-nginx:
+    image: docker.io/library/nginx:1.27-alpine
+    container_name: veloce-nginx
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro,z
+      - ./nginx/activo.conf:/etc/nginx/conf.d/activo.conf:ro,z
+    ports:
+      - "127.0.0.1:8080:80"
+    restart: unless-stopped
+    networks: [veloce]
+
+  # Túnel efímero: la URL se sortea al arrancar y vive mientras el contenedor
+  # viva. Sobrevive a los despliegues porque apunta a nginx, no a la app.
+  veloce-tunel:
+    image: docker.io/cloudflare/cloudflared:latest
+    container_name: veloce-tunel
+    command: tunnel --no-autoupdate --url http://veloce-nginx:80
+    depends_on: [veloce-nginx]
+    restart: unless-stopped
+    networks: [veloce]
+
+  # Alternativa con URL permanente: exige una cuenta de Cloudflare y un túnel
+  # con nombre. Se activa con `--profile fijo` y TUNNEL_TOKEN en el entorno.
+  veloce-tunel-fijo:
+    image: docker.io/cloudflare/cloudflared:latest
+    container_name: veloce-tunel-fijo
+    command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN:-}
+    depends_on: [veloce-nginx]
+    restart: unless-stopped
+    profiles: [fijo]
+    networks: [veloce]
+
+volumes:
+  pgdata:
+
+networks:
+  veloce:
+    name: veloce

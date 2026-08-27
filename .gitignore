@@ -54,3 +54,7 @@ skills-lock.json
 
 # planes de trabajo locales
 /.claude/
+
+# color activo del despliegue azul/verde: estado de la máquina, no del repo.
+# Lo genera infra/scripts/comun.sh si falta, y lo reescribe cada despliegue.
+/infra/nginx/activo.conf

@@ -42,6 +42,14 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
 
+  // La imagen de Docker copia .next/standalone: Next empaqueta ahí su propio
+  // server.js con sólo las dependencias que el build alcanzó.
+  output: "standalone",
+
+  // Sólo en desarrollo: permite servir /_next/* cuando la app se ve por un
+  // túnel de Cloudflare en lugar de localhost.
+  allowedDevOrigins: ["*.trycloudflare.com"],
+
   async headers() {
     return [{ source: "/:path*", headers: cabeceras }];
   },
