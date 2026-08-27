@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ChatAgente } from "@/components/chat/widget";
+import { VideoAgente } from "@/components/agentes/video-agente";
 
 /**
  * Recuadro 8 del mockup: titular a dos colores, el chat a la izquierda y el
@@ -54,15 +54,7 @@ export function HeroAgentes() {
           </div>
 
           <div className="relative mx-auto w-full max-w-sm lg:max-w-none">
-            <Image
-              src="/robot.webp"
-              alt="Agente de Veloce"
-              width={900}
-              height={1327}
-              priority
-              sizes="(min-width: 1024px) 26rem, 100vw"
-              className="h-auto w-full object-contain"
-            />
+            <VideoAgente />
           </div>
         </div>
       </div>
