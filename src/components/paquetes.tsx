@@ -1,26 +1,29 @@
 import { Check } from "lucide-react";
-import { paquetes, loQueCompran, type Paquete } from "@/lib/site";
+import { paquetes, loQueCompran, notaCostosExternos, type Paquete } from "@/lib/site";
 import { BotonAgendar, BotonWhatsapp } from "@/components/acciones";
 import { cn } from "@/lib/utils";
 
 export function Paquetes() {
   return (
-    <section id="paquetes" className="scroll-mt-8 bg-papel-tenue px-5 py-20 sm:px-8 lg:px-12">
-      <div className="mx-auto max-w-6xl">
+    <section id="paquetes" className="scroll-mt-20 bg-tinta py-24">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
         <p className="etiqueta">Los paquetes</p>
-        <h2 className="titular mt-3 max-w-3xl text-titulo">
-          Empieza pequeño. Automatiza sólo lo que ya esté probado.
+        <h2 className="titular mt-4 max-w-3xl text-titulo text-papel">
+          Empieza pequeño. Automatiza sólo lo que ya esté <span className="text-marca">probado</span>.
         </h2>
 
-        <div className="mt-12 grid gap-6 lg:grid-cols-3">
+        <div className="mt-14 grid gap-5 lg:grid-cols-3">
           {paquetes.map((p) => (
             <TarjetaPaquete key={p.id} paquete={p} />
           ))}
         </div>
 
-        <p className="mt-10 max-w-3xl text-sm">
-          <span className="font-bold">Lo que compran:</span>{" "}
-          <span className="text-apagado">{loQueCompran.toLowerCase()}</span>
+        <p className="mt-10 max-w-3xl text-sm text-papel/70">
+          <span className="font-bold text-papel">Lo que compran:</span>{" "}
+          {loQueCompran.toLowerCase()}
+        </p>
+        <p className="mt-3 max-w-3xl text-xs text-papel/45">
+          <span className="font-bold text-papel/70">Importante:</span> {notaCostosExternos}
         </p>
       </div>
     </section>
@@ -31,65 +34,65 @@ function TarjetaPaquete({ paquete }: { paquete: Paquete }) {
   return (
     <article
       className={cn(
-        "flex flex-col border bg-papel",
-        paquete.destacado ? "border-marca shadow-[0_0_0_1px_var(--color-marca)]" : "border-borde",
+        "flex flex-col border bg-carbon",
+        paquete.destacado ? "border-marca" : "border-borde-tenue",
       )}
     >
       {paquete.destacado && (
-        <p className="bg-marca px-6 py-2 text-xs font-extrabold uppercase tracking-[0.14em] text-papel">
+        <p className="bg-marca px-6 py-2 text-center text-[0.65rem] font-extrabold uppercase tracking-[0.16em] text-papel">
           El más contratado
         </p>
       )}
 
-      <div className="flex flex-1 flex-col p-6 sm:p-7">
+      <div className="flex flex-1 flex-col p-7">
         <p className="etiqueta">Paquete {paquete.orden}</p>
-        <h3 className="titular mt-2 text-2xl">{paquete.nombre}</h3>
-        <p className="mt-3 text-sm text-apagado">{paquete.gancho}</p>
+        <h3 className="titular mt-3 text-2xl text-papel">{paquete.nombre}</h3>
+        <p className="mt-3 text-sm text-papel/55">{paquete.gancho}</p>
 
-        <div className="mt-6 border-y border-borde py-5">
-          <p className="text-[0.7rem] font-bold uppercase tracking-[0.12em] text-apagado">
+        <div className="mt-7 border-y border-borde-tenue py-6">
+          <p className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-papel/45">
             Implementación
           </p>
           <p className="titular text-3xl text-marca">{paquete.implementacion}</p>
-          <p className="mt-3 text-[0.7rem] font-bold uppercase tracking-[0.12em] text-apagado">
+          <p className="mt-4 text-[0.65rem] font-bold uppercase tracking-[0.14em] text-papel/45">
             Mensualidad
           </p>
-          <p className="titular text-3xl text-marca">{paquete.mensualidad}</p>
+          <p className="titular text-3xl text-papel">{paquete.mensualidad}</p>
         </div>
 
-        <h4 className="mt-6 text-xs font-extrabold uppercase tracking-[0.12em]">
+        <h4 className="mt-7 text-[0.65rem] font-extrabold uppercase tracking-[0.14em] text-papel/70">
           Qué resuelve
         </h4>
-        <ul className="mt-3 space-y-2 text-sm">
+        <ul className="mt-4 space-y-2.5 text-sm">
           {paquete.resuelve.map((item) => (
-            <li key={item} className="flex gap-2.5">
-              <Check className="mt-0.5 size-4 shrink-0 text-marca" aria-hidden="true" />
+            <li key={item} className="flex gap-2.5 text-papel/80">
+              <Check className="mt-0.5 size-4 shrink-0 text-marca" strokeWidth={3} aria-hidden="true" />
               <span>{item}</span>
             </li>
           ))}
         </ul>
 
-        <h4 className="mt-6 text-xs font-extrabold uppercase tracking-[0.12em]">
+        <h4 className="mt-7 text-[0.65rem] font-extrabold uppercase tracking-[0.14em] text-papel/70">
           Ideal para
         </h4>
-        <p className="mt-2 text-sm text-apagado">{paquete.idealPara}</p>
+        <p className="mt-2 text-sm text-papel/55">{paquete.idealPara}</p>
 
-        <div className="mt-6 bg-marca-suave p-4">
-          <h4 className="text-xs font-extrabold uppercase tracking-[0.12em] text-marca-oscuro">
+        <div className="mt-7 border-l-2 border-marca bg-tinta p-4">
+          <h4 className="text-[0.65rem] font-extrabold uppercase tracking-[0.14em] text-marca">
             Nota operativa
           </h4>
-          <p className="mt-1.5 text-xs text-tinta-suave">{paquete.notaOperativa}</p>
+          <p className="mt-1.5 text-xs text-papel/60">{paquete.notaOperativa}</p>
         </div>
 
         {/* Los paquetes de ticket alto se venden en llamada; los demás por WhatsApp. */}
-        <div className="mt-7 pt-1">
+        <div className="mt-auto pt-7">
           {paquete.ticketAlto ? (
             <BotonAgendar variante="solido" className="w-full">
               Agenda una llamada
             </BotonAgendar>
           ) : (
             <BotonWhatsapp
-              variante="contorno"
+              variante="claro"
               className="w-full"
               mensaje={`Hola, me interesa ${paquete.nombre}.`}
             >

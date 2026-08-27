@@ -9,11 +9,11 @@ export function Guardrails() {
   return (
     <section
       id="guardrails"
-      className="scroll-mt-8 bg-tinta px-5 py-20 text-papel sm:px-8 lg:px-12"
+      className="scroll-mt-20 bg-tinta py-24 text-papel"
     >
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
         <p className="etiqueta">{guardrails.etiqueta}</p>
-        <h2 className="titular mt-3 max-w-3xl text-titulo">
+        <h2 className="titular mt-4 max-w-3xl text-titulo">
           {guardrails.titulo}
         </h2>
 
@@ -25,7 +25,7 @@ export function Guardrails() {
             </h3>
             <ul className="mt-5 space-y-3">
               {guardrails.restricciones.map((r) => (
-                <li key={r} className="flex gap-3 border-b border-borde-oscuro pb-3 text-sm">
+                <li key={r} className="flex gap-3 border-b border-borde-tenue pb-3 text-sm">
                   <span className="text-marca" aria-hidden="true">
                     —
                   </span>
